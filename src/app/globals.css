@@ -2744,18 +2744,19 @@ a {
   box-shadow: 0 0 0 3px rgba(168, 131, 75, 0.14);
 }
 
-/* OUR STORY IMAGE — CLEANLY FRAMED WITH ZERO BOTTOM CLIPPING */
+/* OUR STORY IMAGE — NATURAL LANDSCAPE FIT, ZERO BARS OR CLIPPING */
 .collection-image-wrap {
   position: relative;
   min-height: 460px;
-  background: radial-gradient(circle at center, #262018 0%, #12100d 100%);
+  aspect-ratio: 5 / 4;
+  background: #12100d;
   overflow: hidden;
 }
 
 .collection-story-img {
-  object-fit: contain !important;
+  object-fit: cover !important;
   object-position: center center !important;
-  padding: 18px;
+  padding: 0;
 }
 
 /* CUSTOM BAG CREATION SECTION */
@@ -3026,9 +3027,10 @@ a {
     display: flex !important;
   }
   .collection-image-wrap {
-    min-height: 280px;
+    min-height: 260px;
+    aspect-ratio: 5 / 4;
   }
   .collection-story-img {
-    padding: 12px;
+    padding: 0;
   }
 }

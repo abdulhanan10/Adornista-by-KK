@@ -1119,8 +1119,8 @@ export default function Storefront({
               <div className="collection-banner" id="story">
                 <div className="collection-image-wrap">
                   <Image
-                    src="/archive/037.jpg"
-                    alt="Golden Belle wave crystal clutch by Adornista by KK"
+                    src="/archive/065.jpg"
+                    alt="Carnival Royale crystal clutch on black satin by Adornista by KK"
                     fill
                     loading="lazy"
                     decoding="async"

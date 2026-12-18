@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { useAuth } from "@/components/auth-context";
+import { SortDropdown } from "@/components/sort-dropdown";
 import { StatusCard } from "@/components/status-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { isAdminEmail } from "@/lib/firebase";
@@ -168,23 +169,22 @@ export default function AdminPage() {
                           <p className="order-date">
                             {new Date(order.createdAt).toLocaleString()}
                           </p>
-                          <select
-                            className="admin-status-select"
-                            value={order.status}
-                            aria-label={`Order status for ${order.orderNumber}`}
-                            onChange={(e) =>
-                              void handleStatusChange(
-                                order.id,
-                                e.target.value as OrderStatus
-                              )
-                            }
-                          >
-                            {ORDER_STATUSES.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="admin-status-dropdown-wrap">
+                            <SortDropdown
+                              value={order.status}
+                              ariaLabel={`Order status for ${order.orderNumber}`}
+                              options={ORDER_STATUSES.map((s) => ({
+                                value: s,
+                                label: s.charAt(0).toUpperCase() + s.slice(1),
+                              }))}
+                              onChange={(nextStatus) =>
+                                void handleStatusChange(
+                                  order.id,
+                                  nextStatus as OrderStatus
+                                )
+                              }
+                            />
+                          </div>
                         </div>
                       </div>
 

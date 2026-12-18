@@ -12,10 +12,14 @@ export function SortDropdown({
   value,
   options,
   onChange,
+  ariaLabel = "Sort products",
+  className = "",
 }: {
   value: string;
   options: SortOption[];
   onChange: (value: string) => void;
+  ariaLabel?: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -44,13 +48,16 @@ export function SortDropdown({
   }, [open]);
 
   return (
-    <div className="sort-dropdown" ref={containerRef}>
+    <div
+      className={`sort-dropdown ${open ? "is-open" : ""} ${className}`.trim()}
+      ref={containerRef}
+    >
       <button
         type="button"
         className={`sort-dropdown-trigger ${open ? "is-open" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Sort products"
+        aria-label={ariaLabel}
         onClick={() => setOpen((prev) => !prev)}
       >
         <span>{activeOption.label}</span>
@@ -61,7 +68,7 @@ export function SortDropdown({
       </button>
 
       {open && (
-        <ul className="sort-dropdown-menu" role="listbox" aria-label="Sort options">
+        <ul className="sort-dropdown-menu" role="listbox" aria-label={ariaLabel}>
           {options.map((opt) => {
             const selected = opt.value === value;
             return (

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { MessageCircle, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { SortDropdown } from "@/components/sort-dropdown";
 import { buildWhatsAppUrl, WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 const BAG_STYLES = [
@@ -101,35 +102,25 @@ export function CustomBagSection() {
 
             <div className="custom-bag-grid">
               <div className="field">
-                <label htmlFor="custom-style">Bag style</label>
-                <select
-                  id="custom-style"
-                  className="themed-native-select"
+                <label>Bag style</label>
+                <SortDropdown
+                  className="sort-dropdown-full"
+                  ariaLabel="Bag style"
                   value={style}
-                  onChange={(e) => setStyle(e.target.value)}
-                >
-                  {BAG_STYLES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  options={BAG_STYLES.map((s) => ({ value: s, label: s }))}
+                  onChange={setStyle}
+                />
               </div>
 
               <div className="field">
-                <label htmlFor="custom-finish">Hardware / pearl finish</label>
-                <select
-                  id="custom-finish"
-                  className="themed-native-select"
+                <label>Hardware / pearl finish</label>
+                <SortDropdown
+                  className="sort-dropdown-full"
+                  ariaLabel="Hardware or pearl finish"
                   value={finish}
-                  onChange={(e) => setFinish(e.target.value)}
-                >
-                  {FINISH_OPTIONS.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
+                  options={FINISH_OPTIONS.map((f) => ({ value: f, label: f }))}
+                  onChange={setFinish}
+                />
               </div>
 
               <div className="field">
@@ -144,19 +135,14 @@ export function CustomBagSection() {
               </div>
 
               <div className="field">
-                <label htmlFor="custom-budget">Preferred budget</label>
-                <select
-                  id="custom-budget"
-                  className="themed-native-select"
+                <label>Preferred budget</label>
+                <SortDropdown
+                  className="sort-dropdown-full"
+                  ariaLabel="Preferred budget"
                   value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                >
-                  {BUDGET_RANGES.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
+                  options={BUDGET_RANGES.map((b) => ({ value: b, label: b }))}
+                  onChange={setBudget}
+                />
               </div>
             </div>
 

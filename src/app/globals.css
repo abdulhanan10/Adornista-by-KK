@@ -3034,3 +3034,52 @@ a {
     padding: 0;
   }
 }
+
+/* ADMIN STATUS & FULL-WIDTH THEMED DROPDOWN SUPPORT */
+.sort-dropdown.is-open {
+  z-index: 50;
+}
+
+.admin-status-dropdown-wrap {
+  margin-top: 8px;
+  display: inline-block;
+  text-align: left;
+}
+
+.sort-dropdown-full {
+  width: 100%;
+  min-width: 0;
+}
+
+.sort-dropdown-full .sort-dropdown-trigger {
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border-color: #d9d0c1;
+}
+
+[data-theme="dark"] .sort-dropdown-full .sort-dropdown-trigger {
+  background: #14120f;
+  border-color: #3a332a;
+}
+
+.sort-dropdown-full .sort-dropdown-menu {
+  left: 0;
+  right: 0;
+  min-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .admin-status-dropdown-wrap {
+    width: 100%;
+  }
+  .admin-status-dropdown-wrap .sort-dropdown {
+    width: 100%;
+  }
+  .admin-status-dropdown-wrap .sort-dropdown-menu {
+    left: 0;
+    right: 0;
+    min-width: 100%;
+  }
+}

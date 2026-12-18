@@ -21,7 +21,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth, formatFirebaseAuthError } from "@/components/auth-context";
 import { StatusCard } from "@/components/status-card";
 import { getConciergeReply } from "@/lib/concierge";
@@ -114,6 +114,286 @@ const HERO_SLIDES = [
 
 const SLIDE_INTERVAL_MS = 5800;
 
+const HeroSlider = memo(function HeroSlider({
+  onOpenProduct,
+}: {
+  onOpenProduct: (productId: string) => void;
+}) {
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const activeHero = HERO_SLIDES[heroIndex];
+  const nextHero = HERO_SLIDES[(heroIndex + 1) % HERO_SLIDES.length];
+
+  // Auto-advance only when visible and not paused
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        setHeroIndex((i) => (i + 1) % HERO_SLIDES.length);
+      }
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  // Preload next slide image so transitions never blink on mobile or web
+  useEffect(() => {
+    const img = new window.Image();
+    img.src = nextHero.image;
+  }, [nextHero.image]);
+
+  const goPrev = () =>
+    setHeroIndex((i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  const goNext = () => setHeroIndex((i) => (i + 1) % HERO_SLIDES.length);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+    setPaused(true);
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const startX = touchStartX.current;
+    touchStartX.current = null;
+    setPaused(false);
+    if (startX === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? startX;
+    const delta = endX - startX;
+    if (Math.abs(delta) > 45) {
+      if (delta < 0) goNext();
+      else goPrev();
+    }
+  };
+
+  return (
+    <section
+      className="hero"
+      style={{
+        background: `radial-gradient(circle at 76% 42%, ${activeHero.accent}24 0%, transparent 48%), linear-gradient(125deg, #171411 0%, ${activeHero.frameColor} 100%)`,
+      }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      <div className="wrap hero-grid">
+        <div className="hero-content">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeHero.image}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <span
+                className="hero-pill-badge"
+                style={{ borderColor: `${activeHero.accent}66` }}
+              >
+                <Sparkles size={12} /> {activeHero.eyebrow}
+              </span>
+              <h1 className="display">
+                {activeHero.lineOne}
+                <br />
+                {activeHero.lineTwo}
+                <br />
+                <i style={{ color: activeHero.accent }}>
+                  {activeHero.emphasis}
+                </i>
+              </h1>
+              <p className="hero-slogan">&ldquo;{activeHero.slogan}&rdquo;</p>
+              <p className="hero-desc">{activeHero.description}</p>
+              <div className="hero-actions">
+                <button
+                  type="button"
+                  className="button light button-pill"
+                  onClick={() => onOpenProduct(activeHero.productId)}
+                >
+                  View Featured Clutch <ArrowRight size={14} />
+                </button>
+                <a className="button ghost button-pill" href="#collection">
+                  Explore All Bags
+                </a>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
+          <div
+            className="hero-controls"
+            role="group"
+            aria-label="Featured bag slides"
+          >
+            <button
+              className="hero-arrow"
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous slide"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <div className="hero-dots">
+              {HERO_SLIDES.map((slide, index) => (
+                <button
+                  type="button"
+                  key={slide.image}
+                  className={heroIndex === index ? "active" : ""}
+                  aria-label={`Show ${slide.eyebrow}`}
+                  aria-pressed={heroIndex === index}
+                  onClick={() => setHeroIndex(index)}
+                >
+                  <span />
+                </button>
+              ))}
+            </div>
+            <button
+              className="hero-arrow"
+              type="button"
+              onClick={goNext}
+              aria-label="Next slide"
+            >
+              <ChevronRight size={16} />
+            </button>
+            <span className="hero-slide-counter">
+              0{heroIndex + 1} <i>/</i> 0{HERO_SLIDES.length}
+            </span>
+          </div>
+        </div>
+
+        <div className="hero-visual-wrap">
+          <AnimatePresence mode="wait">
+            <motion.button
+              type="button"
+              className="hero-visual-card"
+              key={activeHero.image}
+              onClick={() => onOpenProduct(activeHero.productId)}
+              initial={{ opacity: 0, x: 20, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -16, scale: 0.98 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              aria-label={`Inspect ${activeHero.eyebrow}`}
+            >
+              <Image
+                src={activeHero.image}
+                alt={activeHero.alt}
+                fill
+                priority={heroIndex === 0}
+                decoding="async"
+                sizes="(max-width: 900px) 92vw, 42vw"
+                style={{ objectFit: "cover" }}
+              />
+              <span className="hero-card-caption">
+                <span>{activeHero.eyebrow}</span>
+                <strong>Tap to explore</strong>
+              </span>
+            </motion.button>
+          </AnimatePresence>
+        </div>
+      </div>
+      <div className="hero-progress-track" aria-hidden="true">
+        <motion.div
+          key={`${heroIndex}-${paused ? "p" : "r"}`}
+          className="hero-progress-bar"
+          style={{ background: activeHero.accent }}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: paused ? 0 : 1 }}
+          transition={{
+            duration: paused ? 0.15 : SLIDE_INTERVAL_MS / 1000,
+            ease: "linear",
+          }}
+        />
+      </div>
+    </section>
+  );
+});
+
+const StudioArchive = memo(function StudioArchive() {
+  const [archiveIndex, setArchiveIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        setArchiveIndex((i) => (i + 1) % archive.length);
+      }
+    }, 4400);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <section className="section archive-section">
+      <div className="wrap">
+        <div className="archive-head">
+          <div>
+            <span className="eyebrow">A CLOSER LOOK</span>
+            <h2 className="serif">From the studio</h2>
+            <p>
+              More sparkling creations from Adornista by KK. Tap any photo to
+              ask about details and availability on WhatsApp.
+            </p>
+          </div>
+          <div className="archive-controls">
+            <button
+              className="icon-button"
+              aria-label="Previous studio pieces"
+              onClick={() =>
+                setArchiveIndex((i) => (i - 1 + archive.length) % archive.length)
+              }
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Next studio pieces"
+              onClick={() => setArchiveIndex((i) => (i + 1) % archive.length)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="archive-grid">
+          {Array.from({ length: 4 }, (_, n) => {
+            const item = archive[(archiveIndex + n) % archive.length];
+            return (
+              <a
+                className="archive-card"
+                key={item.src}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void shareOrOpenWhatsApp(
+                    "Hello Adornista by KK! I am interested in the clutch shown in this photo. Please share details and availability.",
+                    [item.src]
+                  );
+                }}
+                href={buildWhatsAppUrl(
+                  "Hello Adornista by KK! I am interested in a clutch from your studio gallery. Please share details and availability."
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div className="archive-photo">
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    width={640}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
+                    sizes="(max-width: 700px) 48vw, 24vw"
+                  />
+                  <span>
+                    Ask on WhatsApp <ArrowRight size={13} />
+                  </span>
+                </div>
+                <div className="archive-caption">
+                  STUDIO SELECTION · ADORNISTA BY KK
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+});
+
 export default function Storefront({
   products,
   catalogPage = false,
@@ -129,10 +409,9 @@ export default function Storefront({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
-  const [heroIndex, setHeroIndex] = useState(0);
-  const [archiveIndex, setArchiveIndex] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState([
@@ -149,8 +428,6 @@ export default function Storefront({
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [verifyFeedback, setVerifyFeedback] = useState("");
   const [toast, setToast] = useState("");
-
-  const activeHero = HERO_SLIDES[heroIndex];
 
   useEffect(() => {
     try {
@@ -169,45 +446,54 @@ export default function Storefront({
     }
   }, [cart]);
 
+  // Lock background scroll while a drawer, modal, or mobile menu is open
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setHeroIndex((i) => (i + 1) % HERO_SLIDES.length),
-      SLIDE_INTERVAL_MS
-    );
-    return () => window.clearInterval(timer);
-  }, []);
+    const locked = cartOpen || Boolean(selected) || mobileOpen;
+    if (!locked) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [cartOpen, selected, mobileOpen]);
 
+  // Close overlays cleanly with Escape on desktop keyboards
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setArchiveIndex((i) => (i + 1) % archive.length),
-      4400
-    );
-    return () => window.clearInterval(timer);
-  }, []);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (selected) setSelected(null);
+      else if (cartOpen) setCartOpen(false);
+      else if (chatOpen) setChatOpen(false);
+      else if (mobileOpen) setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected, cartOpen, chatOpen, mobileOpen]);
 
+  const toastTimerRef = useRef<number | null>(null);
   const showToast = (msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(""), 2800);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(""), 2800);
   };
 
   const categories = ["All", "Crystal Clutches", "Mini Bags"];
 
   const filtered = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase();
     let list = products.filter(
       (p) =>
         (category === "All" ||
           p.category === category ||
           (category === "Mini Bags" && p.name.toLowerCase().includes("mini"))) &&
-        `${p.name} ${p.description}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())
+        (!q || `${p.name} ${p.description}`.toLowerCase().includes(q))
     );
     if (sort === "price-low") list = [...list].sort((a, b) => a.price - b.price);
     if (sort === "price-high") list = [...list].sort((a, b) => b.price - a.price);
     if (sort === "name")
       list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [products, category, query, sort]);
+  }, [products, category, deferredQuery, sort]);
 
   const visibleProducts = catalogPage ? filtered : filtered.slice(0, 12);
   const count = cart.reduce((s, i) => s + i.quantity, 0);
@@ -321,11 +607,17 @@ export default function Storefront({
     showToast("You have been signed out.");
   };
 
-  const openHeroProduct = () => {
-    const match = products.find((p) => p.id === activeHero.productId);
-    if (match) setSelected(match);
-    else document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
-  };
+  const openHeroProduct = useCallback(
+    (productId: string) => {
+      const match = products.find((p) => p.id === productId);
+      if (match) setSelected(match);
+      else
+        document
+          .getElementById("collection")
+          ?.scrollIntoView({ behavior: "smooth" });
+    },
+    [products]
+  );
 
   const getDiscountPct = (p: Product) =>
     p.compareAt > p.price
@@ -472,145 +764,8 @@ export default function Storefront({
       <main id="top">
         {!catalogPage && (
           <>
-            {/* FRONT HERO SLIDER WITH UNIQUE SLOGANS */}
-            <section
-              className="hero"
-              style={{
-                background: `radial-gradient(circle at 76% 42%, ${activeHero.accent}24 0%, transparent 48%), linear-gradient(125deg, #171411 0%, ${activeHero.frameColor} 100%)`,
-              }}
-            >
-              <div className="wrap hero-grid">
-                <div className="hero-content">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeHero.image}
-                      initial={{ opacity: 0, y: 18 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
-                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      <span
-                        className="hero-pill-badge"
-                        style={{ borderColor: `${activeHero.accent}66` }}
-                      >
-                        <Sparkles size={12} /> {activeHero.eyebrow}
-                      </span>
-                      <h1 className="display">
-                        {activeHero.lineOne}
-                        <br />
-                        {activeHero.lineTwo}
-                        <br />
-                        <i style={{ color: activeHero.accent }}>
-                          {activeHero.emphasis}
-                        </i>
-                      </h1>
-                      <p className="hero-slogan">&ldquo;{activeHero.slogan}&rdquo;</p>
-                      <p className="hero-desc">{activeHero.description}</p>
-                      <div className="hero-actions">
-                        <button
-                          type="button"
-                          className="button light button-pill"
-                          onClick={openHeroProduct}
-                        >
-                          View Featured Clutch <ArrowRight size={14} />
-                        </button>
-                        <a
-                          className="button ghost button-pill"
-                          href="#collection"
-                        >
-                          Explore All Bags
-                        </a>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  <div
-                    className="hero-controls"
-                    role="group"
-                    aria-label="Featured bag slides"
-                  >
-                    <button
-                      className="hero-arrow"
-                      type="button"
-                      onClick={() =>
-                        setHeroIndex(
-                          (i) => (i - 1 + HERO_SLIDES.length) % HERO_SLIDES.length
-                        )
-                      }
-                      aria-label="Previous slide"
-                    >
-                      <ChevronLeft size={16} />
-                    </button>
-                    <div className="hero-dots">
-                      {HERO_SLIDES.map((slide, index) => (
-                        <button
-                          type="button"
-                          key={slide.image}
-                          className={heroIndex === index ? "active" : ""}
-                          aria-label={`Show ${slide.eyebrow}`}
-                          aria-pressed={heroIndex === index}
-                          onClick={() => setHeroIndex(index)}
-                        >
-                          <span />
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      className="hero-arrow"
-                      type="button"
-                      onClick={() =>
-                        setHeroIndex((i) => (i + 1) % HERO_SLIDES.length)
-                      }
-                      aria-label="Next slide"
-                    >
-                      <ChevronRight size={16} />
-                    </button>
-                    <span className="hero-slide-counter">
-                      0{heroIndex + 1} <i>/</i> 0{HERO_SLIDES.length}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="hero-visual-wrap">
-                  <AnimatePresence mode="wait">
-                    <motion.button
-                      type="button"
-                      className="hero-visual-card"
-                      key={activeHero.image}
-                      onClick={openHeroProduct}
-                      initial={{ opacity: 0, x: 28, scale: 0.96 }}
-                      animate={{ opacity: 1, x: 0, scale: 1 }}
-                      exit={{ opacity: 0, x: -24, scale: 0.98 }}
-                      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                      aria-label={`Inspect ${activeHero.eyebrow}`}
-                    >
-                      <Image
-                        src={activeHero.image}
-                        alt={activeHero.alt}
-                        fill
-                        priority={heroIndex === 0}
-                        sizes="(max-width: 900px) 92vw, 42vw"
-                        style={{ objectFit: "cover" }}
-                      />
-                      <span className="hero-card-caption">
-                        <span>{activeHero.eyebrow}</span>
-                        <strong>Tap to explore</strong>
-                      </span>
-                    </motion.button>
-                  </AnimatePresence>
-                </div>
-              </div>
-              <div className="hero-progress-track" aria-hidden="true">
-                <motion.div
-                  key={heroIndex}
-                  className="hero-progress-bar"
-                  style={{ background: activeHero.accent }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: SLIDE_INTERVAL_MS / 1000, ease: "linear" }}
-                />
-              </div>
-            </section>
+            {/* FRONT HERO SLIDER WITH UNIQUE SLOGANS (ISOLATED FOR ZERO GRID RE-RENDERS) */}
+            <HeroSlider onOpenProduct={openHeroProduct} />
 
             <div className="benefits">
               <div className="wrap benefit-row">
@@ -680,29 +835,19 @@ export default function Storefront({
               </div>
             </div>
 
-            <motion.div layout className="product-grid">
+            <div className="product-grid">
               {visibleProducts.map((p, i) => {
                 const discount = getDiscountPct(p);
                 return (
-                  <motion.article
-                    layout
-                    key={p.id}
-                    className="product-card"
-                    initial={{ opacity: 0, y: 26, scale: 0.98 }}
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: true, amount: 0.14 }}
-                    transition={{
-                      duration: 0.48,
-                      delay: Math.min((i % 4) * 0.06, 0.18),
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                  >
+                  <article key={p.id} className="product-card">
                     <div className="product-image" onClick={() => setSelected(p)}>
                       <Image
                         src={p.image}
                         alt={p.name}
-                        width={900}
-                        height={1200}
+                        width={640}
+                        height={800}
+                        loading={i < 4 ? "eager" : "lazy"}
+                        decoding="async"
                         priority={i < 4}
                         sizes="(max-width: 700px) 48vw, (max-width: 1000px) 30vw, 24vw"
                       />
@@ -756,10 +901,10 @@ export default function Storefront({
                         Add to bag <Plus size={12} />
                       </button>
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
-            </motion.div>
+            </div>
 
             {filtered.length === 0 && (
               <div className="empty">No pieces found. Try another search.</div>
@@ -802,86 +947,7 @@ export default function Storefront({
               </div>
             </section>
 
-            <section className="section archive-section">
-              <div className="wrap">
-                <div className="archive-head">
-                  <div>
-                    <span className="eyebrow">A CLOSER LOOK</span>
-                    <h2 className="serif">From the studio</h2>
-                    <p>
-                      More sparkling creations from Adornista by KK. Tap any
-                      photo to ask about details and availability on WhatsApp.
-                    </p>
-                  </div>
-                  <div className="archive-controls">
-                    <button
-                      className="icon-button"
-                      aria-label="Previous studio pieces"
-                      onClick={() =>
-                        setArchiveIndex(
-                          (i) => (i - 1 + archive.length) % archive.length
-                        )
-                      }
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label="Next studio pieces"
-                      onClick={() =>
-                        setArchiveIndex((i) => (i + 1) % archive.length)
-                      }
-                    >
-                      <ChevronRight size={18} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="archive-grid">
-                  {Array.from({ length: 4 }, (_, n) => {
-                    const item = archive[(archiveIndex + n) % archive.length];
-                    return (
-                      <motion.a
-                        className="archive-card"
-                        key={item.src}
-                        initial={{ opacity: 0, y: 24 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.16 }}
-                        transition={{ duration: 0.45, delay: n * 0.06 }}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          void shareOrOpenWhatsApp(
-                            "Hello Adornista by KK! I am interested in the clutch shown in this photo. Please share details and availability.",
-                            [item.src]
-                          );
-                        }}
-                        href={buildWhatsAppUrl(
-                          "Hello Adornista by KK! I am interested in a clutch from your studio gallery. Please share details and availability."
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <div className="archive-photo">
-                          <Image
-                            src={item.src}
-                            alt={item.alt}
-                            width={640}
-                            height={800}
-                            sizes="(max-width: 700px) 48vw, 24vw"
-                          />
-                          <span>
-                            Ask on WhatsApp <ArrowRight size={13} />
-                          </span>
-                        </div>
-                        <div className="archive-caption">
-                          STUDIO SELECTION · ADORNISTA BY KK
-                        </div>
-                      </motion.a>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            <StudioArchive />
 
             <section className="testimonial">
               <div className="wrap">

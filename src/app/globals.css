@@ -40,6 +40,11 @@ input,
 select,
 textarea {
   font: inherit;
+  touch-action: manipulation;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 button {
   color: inherit;
@@ -570,13 +575,20 @@ a {
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 24px rgba(34, 29, 22, 0.05);
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.34s ease, border-color 0.34s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: 380px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease, border-color 0.28s ease;
 }
-.product-card:hover {
-  transform: translateY(-7px);
-  box-shadow: 0 22px 44px rgba(34, 29, 22, 0.12);
-  border-color: rgba(168, 131, 75, 0.45);
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(34, 29, 22, 0.11);
+    border-color: rgba(168, 131, 75, 0.45);
+  }
+  .product-card:hover .product-image img {
+    transform: scale(1.05);
+  }
 }
 .product-image {
   position: relative;
@@ -600,11 +612,7 @@ a {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform 0.72s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.35s ease;
-}
-.product-card:hover .product-image img {
-  transform: scale(1.06);
-  filter: contrast(1.03) saturate(1.05);
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .product-badges {
   position: absolute;
@@ -615,15 +623,15 @@ a {
   gap: 6px;
 }
 .product-tag {
-  background: rgba(255, 253, 249, 0.94);
+  background: rgba(255, 253, 249, 0.96);
   color: var(--ink);
-  backdrop-filter: blur(8px);
   padding: 5px 10px;
   border-radius: 999px;
   font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 .product-discount {
   background: #8f352e;
@@ -840,8 +848,7 @@ a {
   bottom: 10px;
   left: 10px;
   right: 10px;
-  background: rgba(255, 253, 249, 0.94);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 253, 249, 0.96);
   padding: 10px 14px;
   border-radius: 999px;
   display: flex;
@@ -851,6 +858,7 @@ a {
   letter-spacing: 0.11em;
   font-size: 8.5px;
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 .archive-caption {
   padding: 10px 4px 2px;
@@ -1049,6 +1057,8 @@ a {
   padding: 14px;
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1125,6 +1135,8 @@ a {
   background: var(--paper);
   padding: 26px;
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   box-shadow: -14px 0 44px rgba(0, 0, 0, 0.16);
 }
 .drawer-head {
@@ -1261,6 +1273,8 @@ a {
   width: min(460px, 100%);
   max-height: 92vh;
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 36px;
   border-radius: 26px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
@@ -1838,6 +1852,18 @@ a {
 }
 
 @media (max-width: 700px) {
+  .site-header {
+    background: var(--paper);
+    backdrop-filter: none;
+  }
+  .field input,
+  .field textarea,
+  .searchbox input,
+  .chat-form input,
+  .sort-search select,
+  .admin-status-select {
+    font-size: 16px;
+  }
   .wrap {
     width: calc(100% - 28px);
   }

@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() &&
+        request.auth.token.email in [
+          'adornistabykk@gmail.com'
+        ];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+    }
+
+    // Customer profile documents: owner-only access
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 1
+        && request.resource.data.fullName.size() <= 120;
+      allow delete: if false;
+    }
+
+    // Orders: verified users can create their own pending orders and read their own history;
+    // verified admins can read all orders and update order status.
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.status == 'pending'
+        && request.resource.data.currency == 'PKR'
+        && request.resource.data.orderNumber is string
+        && request.resource.data.orderNumber.size() >= 5
+        && request.resource.data.orderNumber.size() <= 64
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount > 0
+        && request.resource.data.totalAmount <= 10000000
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 120
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.size() >= 7
+        && request.resource.data.customerPhone.size() <= 30
+        && request.resource.data.shippingAddress is string
+        && request.resource.data.shippingAddress.size() >= 5
+        && request.resource.data.shippingAddress.size() <= 500
+        && request.resource.data.shippingCity is string
+        && request.resource.data.shippingCity.size() >= 2
+        && request.resource.data.shippingCity.size() <= 100
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 20;
+
+      allow update: if isAdmin()
+        && isValidOrderStatus(request.resource.data.status)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

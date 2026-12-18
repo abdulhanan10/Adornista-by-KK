@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.firebase/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts.tmp
+.vercel/
+firebase-debug*.log
+firestore-debug*.log

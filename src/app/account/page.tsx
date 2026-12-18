@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth, formatFirebaseAuthError } from "@/components/auth-context";
 import { StatusCard } from "@/components/status-card";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { fetchUserOrders, type FirestoreOrder } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 import { isAdminEmail } from "@/lib/firebase";
@@ -112,7 +113,9 @@ export default function AccountPage() {
             <small>BY KK</small>
           </span>
         </Link>
-        <div className="auth-topbar-spacer" />
+        <div className="auth-topbar-spacer auth-topbar-tools">
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="account-container">
@@ -282,6 +285,13 @@ export default function AccountPage() {
                         Delivering to <strong>{order.customerName}</strong>,{" "}
                         {order.shippingAddress}, {order.shippingCity}. Phone:{" "}
                         {order.customerPhone}
+                        {order.status === "pending" && (
+                          <span className="order-pending-hint">
+                            {" "}
+                            · Pending store confirmation after you message us on
+                            WhatsApp.
+                          </span>
+                        )}
                       </p>
                       <a
                         className="button button-whatsapp button-pill"

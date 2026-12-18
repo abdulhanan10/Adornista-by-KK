@@ -5,10 +5,10 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
-  Check,
   ChevronLeft,
   ChevronRight,
   Heart,
+  Images,
   Menu,
   MessageCircle,
   Minus,
@@ -23,10 +23,13 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth, formatFirebaseAuthError } from "@/components/auth-context";
+import { CustomBagSection } from "@/components/custom-bag-section";
+import { SortDropdown } from "@/components/sort-dropdown";
 import { StatusCard } from "@/components/status-card";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getConciergeReply } from "@/lib/concierge";
 import { createFirestoreOrder, type FirestoreOrder } from "@/lib/orders";
-import { formatPrice, type Product } from "@/lib/products";
+import { formatPrice, getProductImages, type Product } from "@/lib/products";
 import archive from "@/lib/archive.json";
 import {
   buildOrderConfirmationMessage,
@@ -394,6 +397,190 @@ const StudioArchive = memo(function StudioArchive() {
   );
 });
 
+const SORT_OPTIONS = [
+  { value: "featured", label: "Featured" },
+  { value: "price-low", label: "Price: low to high" },
+  { value: "price-high", label: "Price: high to low" },
+  { value: "name", label: "Name" },
+];
+
+function getHeaderDisplayName(user: {
+  displayName?: string | null;
+  email?: string | null;
+}): string {
+  const raw = user.displayName?.trim();
+  if (raw) return raw;
+  if (user.email) return user.email.split("@")[0];
+  return "Account";
+}
+
+function ProductGalleryModal({
+  product,
+  discountPct,
+  onClose,
+  onAdd,
+}: {
+  product: Product;
+  discountPct: number;
+  onClose: () => void;
+  onAdd: (p: Product) => void;
+}) {
+  const images = getProductImages(product);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
+
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [product.id]);
+
+  const hasMultiple = images.length > 1;
+  const currentImg = images[slideIndex] || product.image;
+
+  const prev = () =>
+    setSlideIndex((i) => (i - 1 + images.length) % images.length);
+  const next = () => setSlideIndex((i) => (i + 1) % images.length);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (!hasMultiple || touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 40) {
+      if (delta < 0) next();
+      else prev();
+    }
+  };
+
+  return (
+    <motion.div
+      className="modal-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.div
+        className="modal product-modal"
+        initial={{ y: 12, opacity: 0, scale: 0.98 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          <X size={19} />
+        </button>
+
+        <div
+          className="product-modal-gallery"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <div className="product-modal-stage">
+            <Image
+              key={currentImg}
+              className="product-modal-image"
+              src={currentImg}
+              alt={`${product.name} — view ${slideIndex + 1} of ${images.length}`}
+              width={900}
+              height={1200}
+              priority
+            />
+            {hasMultiple && (
+              <>
+                <button
+                  type="button"
+                  className="modal-nav-btn prev"
+                  onClick={prev}
+                  aria-label="Previous angle"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="modal-nav-btn next"
+                  onClick={next}
+                  aria-label="Next angle"
+                >
+                  <ChevronRight size={18} />
+                </button>
+                <span className="modal-slide-count">
+                  {slideIndex + 1} / {images.length}
+                </span>
+              </>
+            )}
+          </div>
+
+          {hasMultiple && (
+            <div className="modal-thumbs" role="tablist" aria-label="Product angles">
+              {images.map((img, idx) => (
+                <button
+                  key={img}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === slideIndex}
+                  aria-label={`Show angle ${idx + 1}`}
+                  className={`modal-thumb ${idx === slideIndex ? "active" : ""}`}
+                  onClick={() => setSlideIndex(idx)}
+                >
+                  <Image src={img} alt="" width={72} height={88} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="product-modal-copy">
+          <span className="eyebrow">{product.category}</span>
+          <h2>{product.name}</h2>
+          <div className="price modal-price">
+            <strong>{formatPrice(product.price)}</strong>{" "}
+            <del>{formatPrice(product.compareAt)}</del>
+            {discountPct > 0 && (
+              <span className="product-discount inline-discount">
+                Save {discountPct}%
+              </span>
+            )}
+          </div>
+          <p>{product.description}</p>
+          {hasMultiple && (
+            <span className="modal-angle-hint">
+              <Images size={13} /> {images.length} angles available — swipe or
+              tap thumbnails
+            </span>
+          )}
+          <button
+            className="button button-pill"
+            onClick={() => {
+              onAdd(product);
+              onClose();
+            }}
+          >
+            Add to bag <Plus size={14} />
+          </button>
+          <button
+            type="button"
+            className="button button-whatsapp button-pill"
+            onClick={() =>
+              void shareOrOpenWhatsApp(
+                `Hello Adornista by KK! I am interested in ${product.name} (${formatPrice(product.price)}). Please share details and availability.`,
+                [currentImg]
+              )
+            }
+          >
+            <MessageCircle size={15} /> Ask on WhatsApp
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export default function Storefront({
   products,
   catalogPage = false,
@@ -646,6 +833,9 @@ export default function Storefront({
               All Bags
             </Link>
             <a href={catalogPage ? "/#collection" : "#collection"}>Shop</a>
+            <a href={catalogPage ? "/#custom-order" : "#custom-order"}>
+              Custom Bag
+            </a>
             <a href={catalogPage ? "/#story" : "#story"}>Our Story</a>
             <a href="#contact">Contact</a>
           </nav>
@@ -665,14 +855,19 @@ export default function Storefront({
           </Link>
 
           <div className="navtools">
+            <ThemeToggle />
+
             {user ? (
               <Link
                 className="nav-account-pill"
                 href="/account"
-                aria-label="My account and orders"
+                aria-label={`Account for ${getHeaderDisplayName(user)}`}
+                title={getHeaderDisplayName(user)}
               >
                 <UserRound size={16} />
-                <span className="account-label">Account</span>
+                <span className="account-label account-username">
+                  {getHeaderDisplayName(user)}
+                </span>
               </Link>
             ) : (
               <Link
@@ -722,6 +917,12 @@ export default function Storefront({
                 Shop Collection
               </a>
               <a
+                href={catalogPage ? "/#custom-order" : "#custom-order"}
+                onClick={() => setMobileOpen(false)}
+              >
+                Design Custom Bag
+              </a>
+              <a
                 href={catalogPage ? "/#story" : "#story"}
                 onClick={() => setMobileOpen(false)}
               >
@@ -763,24 +964,8 @@ export default function Storefront({
 
       <main id="top">
         {!catalogPage && (
-          <>
-            {/* FRONT HERO SLIDER WITH UNIQUE SLOGANS (ISOLATED FOR ZERO GRID RE-RENDERS) */}
-            <HeroSlider onOpenProduct={openHeroProduct} />
-
-            <div className="benefits">
-              <div className="wrap benefit-row">
-                <div className="benefit">
-                  <Check size={15} /> Handpicked for every celebration
-                </div>
-                <div className="benefit">
-                  <Check size={15} /> Guest browsing · Account checkout
-                </div>
-                <div className="benefit">
-                  <Check size={15} /> Instant WhatsApp order confirmation
-                </div>
-              </div>
-            </div>
-          </>
+          /* FRONT HERO SLIDER WITH UNIQUE SLOGANS (ISOLATED FOR ZERO GRID RE-RENDERS) */
+          <HeroSlider onOpenProduct={openHeroProduct} />
         )}
 
         {/* PRODUCT COLLECTION GRID WITH ROUNDED CARDS */}
@@ -822,22 +1007,18 @@ export default function Storefront({
                     aria-label="Search products"
                   />
                 </label>
-                <select
+                <SortDropdown
                   value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                  aria-label="Sort products"
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price-low">Price: low to high</option>
-                  <option value="price-high">Price: high to low</option>
-                  <option value="name">Name</option>
-                </select>
+                  options={SORT_OPTIONS}
+                  onChange={setSort}
+                />
               </div>
             </div>
 
             <div className="product-grid">
               {visibleProducts.map((p, i) => {
                 const discount = getDiscountPct(p);
+                const angleCount = getProductImages(p).length;
                 return (
                   <article key={p.id} className="product-card">
                     <div className="product-image" onClick={() => setSelected(p)}>
@@ -858,6 +1039,15 @@ export default function Storefront({
                           <span className="product-discount">-{discount}%</span>
                         )}
                       </div>
+
+                      {angleCount > 1 && (
+                        <span
+                          className="product-angle-pill"
+                          aria-label={`${angleCount} photos available`}
+                        >
+                          <Images size={11} /> {angleCount}
+                        </span>
+                      )}
 
                       <button
                         className="product-wish-btn"
@@ -927,7 +1117,17 @@ export default function Storefront({
           <>
             <section className="wrap">
               <div className="collection-banner" id="story">
-                <div className="collection-image" />
+                <div className="collection-image-wrap">
+                  <Image
+                    src="/archive/037.jpg"
+                    alt="Golden Belle wave crystal clutch by Adornista by KK"
+                    fill
+                    loading="lazy"
+                    decoding="async"
+                    sizes="(max-width: 860px) 100vw, 50vw"
+                    className="collection-story-img"
+                  />
+                </div>
                 <div className="collection-copy">
                   <span className="eyebrow">THE ART OF ARRIVING</span>
                   <h2>
@@ -946,6 +1146,8 @@ export default function Storefront({
                 </div>
               </div>
             </section>
+
+            <CustomBagSection />
 
             <StudioArchive />
 
@@ -1426,73 +1628,15 @@ export default function Storefront({
         )}
       </AnimatePresence>
 
-      {/* PRODUCT QUICK-VIEW MODAL */}
+      {/* PRODUCT QUICK-VIEW MODAL WITH MULTI-ANGLE SLIDER */}
       <AnimatePresence>
         {selected && (
-          <motion.div
-            className="modal-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelected(null)}
-          >
-            <motion.div
-              className="modal product-modal"
-              initial={{ y: 12, opacity: 0, scale: 0.98 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="modal-close"
-                onClick={() => setSelected(null)}
-                aria-label="Close"
-              >
-                <X size={19} />
-              </button>
-              <Image
-                className="product-modal-image"
-                src={selected.image}
-                alt={selected.name}
-                width={900}
-                height={1200}
-              />
-              <div className="product-modal-copy">
-                <span className="eyebrow">{selected.category}</span>
-                <h2>{selected.name}</h2>
-                <div className="price modal-price">
-                  <strong>{formatPrice(selected.price)}</strong>{" "}
-                  <del>{formatPrice(selected.compareAt)}</del>
-                  {getDiscountPct(selected) > 0 && (
-                    <span className="product-discount inline-discount">
-                      Save {getDiscountPct(selected)}%
-                    </span>
-                  )}
-                </div>
-                <p>{selected.description}</p>
-                <button
-                  className="button button-pill"
-                  onClick={() => {
-                    add(selected);
-                    setSelected(null);
-                  }}
-                >
-                  Add to bag <Plus size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="button button-whatsapp button-pill"
-                  onClick={() =>
-                    void shareOrOpenWhatsApp(
-                      `Hello Adornista by KK! I am interested in ${selected.name} (${formatPrice(selected.price)}). Please share details and availability.`,
-                      [selected.image]
-                    )
-                  }
-                >
-                  <MessageCircle size={15} /> Ask on WhatsApp
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+          <ProductGalleryModal
+            product={selected}
+            discountPct={getDiscountPct(selected)}
+            onClose={() => setSelected(null)}
+            onAdd={add}
+          />
         )}
       </AnimatePresence>
     </>

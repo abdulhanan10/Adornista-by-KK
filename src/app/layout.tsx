@@ -30,13 +30,31 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * Tiny inline script executed before paint to apply saved dark/light theme
+ * with zero white flash on page reload.
+ */
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var saved = localStorage.getItem("adornista-theme");
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className={`${display.variable} ${body.className}`}>
         <AuthProvider>{children}</AuthProvider>
       </body>

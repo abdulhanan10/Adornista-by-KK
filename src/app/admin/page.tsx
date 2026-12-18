@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { useAuth } from "@/components/auth-context";
 import { StatusCard } from "@/components/status-card";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { isAdminEmail } from "@/lib/firebase";
 import {
   fetchAllOrders,
@@ -80,7 +81,9 @@ export default function AdminPage() {
             <small>BY KK</small>
           </span>
         </Link>
-        <div className="auth-topbar-spacer" />
+        <div className="auth-topbar-spacer auth-topbar-tools">
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="account-container">

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function AuthShell({
   eyebrow,
@@ -35,7 +36,9 @@ export function AuthShell({
             <small>BY KK</small>
           </span>
         </Link>
-        <div className="auth-topbar-spacer" />
+        <div className="auth-topbar-spacer auth-topbar-tools">
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="auth-grid">
